@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogistiX TMS - نظام الشحن الذكي</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #6c5ce7; --secondary: #a29bfe; --bg: #f8f9fd; }
+        body { font-family: 'Cairo', sans-serif; background: var(--bg); }
+        
+        /* شاشة الدخول */
+        .login-wrapper { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%); }
+        .login-card { background: white; padding: 40px; border-radius: 20px; width: 100%; max-width: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .brand-logo { width: 80px; height: 80px; background: var(--primary); color: white; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 20px; }
+        .btn-purple { background: var(--primary); color: white; padding: 12px; border-radius: 10px; border: none; font-weight: bold; width: 100%; transition: 0.3s; }
+        .btn-purple:hover { background: #5649c0; }
+        
+        .demo-account { border: 1px solid #eee; padding: 15px; border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 15px; }
+        .demo-account:hover { border-color: var(--primary); background: #fdfdff; transform: translateY(-2px); }
+        .role-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; }
+        
+        /* التطبيق الداخلي */
+        .sidebar { background: white; width: 250px; height: 100vh; position: fixed; right: 0; padding: 20px; box-shadow: -5px 0 15px rgba(0,0,0,0.05); }
+        .main-content { margin-right: 250px; padding: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 15px; border-right: 5px solid var(--primary); box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        
+        .hidden { display: none !important; }
+        @media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-right: 0; } }
+    </style>
+</head>
+<body>
+
+<div id="login-screen" class="login-wrapper">
+    <div class="login-card">
+        <div class="brand-logo"><i class="fas fa-shipping-fast"></i></div>
+        <h3 class="text-center mb-4" style="color: #2d3436;">LogistiX TMS</h3>
+        
+        <form onsubmit="event.preventDefault(); login();">
+            <input type="text" id="username" class="form-control mb-3 p-3" placeholder="اسم المستخدم">
+            <input type="password" id="password" class="form-control mb-3 p-3" placeholder="كلمة المرور">
+            <button type="submit" class="btn-purple">تسجيل الدخول <i class="fas fa-arrow-left me-2"></i></button>
+        </form>
+
+        <div class="mt-4">
+            <h6 class="text-muted mb-3 text-center">حسابات جاهزة للتجربة (اضغط للدخول)</h6>
+            <div class="demo-account" onclick="fillLogin('admin')">
+                <div class="role-icon" style="background: #e17055;"><i class="fas fa-shield-alt"></i></div>
+                <div><strong>أحمد (مدير)</strong><br><small class="text-muted">تحكم كامل</small></div>
+            </div>
+            <div class="demo-account" onclick="fillLogin('merchant1')">
+                <div class="role-icon" style="background: #00b894;"><i class="fas fa-store"></i></div>
+                <div><strong>متجر الأناقة (تاجر)</strong><br><small class="text-muted">متابعة شحنات</small></div>
+            </div>
+            <div class="demo-account" onclick="fillLogin('agent1')">
+                <div class="role-icon" style="background: #0984e3;"><i class="fas fa-motorcycle"></i></div>
+                <div><strong>علي (مندوب)</strong><br><small class="text-muted">تطبيق الموبايل</small></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="app-screen" class="hidden">
+    <div id="sidebar-admin" class="sidebar hidden">
+        <h4 class="mb-4 text-primary fw-bold"><i class="fas fa-box"></i> LogistiX</h4>
+        <div class="list-group list-group-flush">
+            <a href="#" class="list-group-item list-group-item-action border-0" onclick="switchTab('tab-dash')"><i class="fas fa-home me-2"></i> الرئيسية</a>
+            <a href="#" class="list-group-item list-group-item-action border-0" onclick="switchTab('tab-orders')"><i class="fas fa-boxes me-2"></i> الطلبات</a>
+            <a href="#" class="list-group-item list-group-item-action border-0" onclick="switchTab('tab-settings')"><i class="fas fa-cog me-2"></i> الإعدادات</a>
+            <a href="#" class="list-group-item list-group-item-action border-0 text-danger mt-5" onclick="location.reload()"><i class="fas fa-sign-out-alt me-2"></i> خروج</a>
+        </div>
+    </div>
+
+    <div class="main-content" id="main-area">
+        
+        <div id="view-admin" class="hidden">
+            <div id="tab-dash" class="tab-content">
+                <h3 class="mb-4">📊 ملخص العمليات</h3>
+                <div class="row g-3">
+                    <div class="col-md-4"><div class="stat-card"><h5>الإيرادات</h5><h2 id="total-income">0</h2></div></div>
+                    <div class="col-md-4"><div class="stat-card" style="border-color:#e17055"><h5>المصروفات</h5><h2 id="total-expense">0</h2></div></div>
+                    <div class="col-md-4"><div class="stat-card" style="border-color:#00b894"><h5>صافي الربح</h5><h2 id="total-net">0</h2></div></div>
+                </div>
+            </div>
+
+            <div id="tab-orders" class="tab-content hidden">
+                <div class="card p-4 mb-4">
+                    <h5>➕ إضافة شحنة جديدة</h5>
+                    <div class="row g-2">
+                        <div class="col-md-3"><input id="ord-name" class="form-control" placeholder="العميل"></div>
+                        <div class="col-md-2"><input id="ord-phone" class="form-control" placeholder="موبايل"></div>
+                        <div class="col-md-3"><input id="ord-addr" class="form-control" placeholder="عنوان"></div>
+                        <div class="col-md-2"><input id="ord-amt" type="number" class="form-control" placeholder="مبلغ"></div>
+                        <div class="col-md-2"><select id="ord-courier" class="form-select"></select></div>
+                        <button onclick="addOrder()" class="btn btn-purple mt-2 w-100">حفظ الشحنة</button>
+                    </div>
+                </div>
+                <div class="card p-3 table-responsive">
+                    <table class="table align-middle">
+                        <thead class="table-light"><tr><th>الكود</th><th>العميل</th><th>الحالة</th><th>المبلغ</th><th>تحكم</th></tr></thead>
+                        <tbody id="admin-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-settings" class="tab-content hidden">
+                <div class="card p-4">
+                    <h5><i class="fab fa-whatsapp text-success"></i> قوالب رسائل الواتساب</h5>
+                    <div class="mb-3">
+                        <label>رسالة خروج الطلب (ترسل للعميل)</label>
+                        <textarea id="tpl-out" class="form-control" rows="2"></textarea>
+                        <small class="text-muted">المتغيرات: {client}, {code}, {amount}</small>
+                    </div>
+                    <div class="mb-3">
+                        <label>رسالة المندوب (من موبايل المندوب)</label>
+                        <textarea id="tpl-courier" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button onclick="saveSettings()" class="btn btn-success">حفظ التعديلات</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-courier" class="hidden">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold m-0">👋 كابتن <span id="courier-name"></span></h5>
+                <button onclick="location.reload()" class="btn btn-sm btn-light"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+            <div class="card p-3 mb-3 bg-primary text-white">
+                <div class="d-flex justify-content-between"><span>عمولة اليوم</span><h3 class="m-0" id="courier-comm">0 ج.م</h3></div>
+            </div>
+            <div id="courier-list"></div>
+        </div>
+
+        <div id="view-merchant" class="hidden">
+            <div class="card bg-success text-white p-4 mb-4"><h3>رصيد المحفظة</h3><h1 id="merch-balance">0.00 ج.م</h1></div>
+            <div class="card p-3"><h5>سجل شحناتي</h5><table class="table"><thead><tr><th>الكود</th><th>العميل</th><th>الحالة</th><th>المبلغ</th></tr></thead><tbody id="merch-table"></tbody></table></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "api.php"; 
+    let currentUser = null;
+    let settings = {};
+
+    function fillLogin(u) { document.getElementById('username').value=u; document.getElementById('password').value='123'; login(); }
+
+    async function login() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        const res = await fetch(`${API_URL}?action=login`, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:`username=${u}&password=${p}` });
+        const data = await res.json();
+        
+        if(data.status === 'success') {
+            currentUser = data.data;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            loadData();
+            
+            if(currentUser.role === 'admin') {
+                document.getElementById('sidebar-admin').classList.remove('hidden');
+                document.getElementById('view-admin').classList.remove('hidden');
+            } else if(currentUser.role === 'courier') {
+                document.getElementById('main-area').style.margin = '0';
+                document.getElementById('view-courier').classList.remove('hidden');
+                document.getElementById('courier-name').innerText = currentUser.name.split(' ')[0];
+            } else {
+                document.getElementById('view-merchant').classList.remove('hidden');
+            }
+        } else { alert('بيانات خطأ'); }
+    }
+
+    async function loadData() {
+        const res = await fetch(`${API_URL}?action=get_data&role=${currentUser.role}&user_id=${currentUser.id}`);
+        const data = await res.json();
+        settings = data.settings || {};
+
+        if(currentUser.role === 'admin') {
+            document.getElementById('total-income').innerText = data.finance.income;
+            document.getElementById('total-expense').innerText = data.finance.expense;
+            document.getElementById('total-net').innerText = data.finance.net;
+            document.getElementById('tpl-out').value = settings.wa_msg_out || '';
+            document.getElementById('tpl-courier').value = settings.wa_msg_courier || '';
+
+            const sel = document.getElementById('ord-courier');
+            sel.innerHTML = '<option value="">اختر مندوب</option>';
+            data.couriers.forEach(c => sel.innerHTML += `<option value="${c.id}">${c.name}</option>`);
+
+            const tbody = document.getElementById('admin-table'); tbody.innerHTML='';
+            data.orders.forEach(o => {
+                let msg = (settings.wa_msg_out || "").replace('{client}', o.client_name).replace('{code}', o.order_code).replace('{amount}', o.amount);
+                let wa = `https://wa.me/2${o.client_phone}?text=${encodeURIComponent(msg)}`;
+                tbody.innerHTML += `<tr><td>${o.order_code}</td><td>${o.client_name}</td><td>${o.status}</td><td>${o.amount}</td><td><a href="${wa}" target="_blank" class="btn btn-sm btn-success"><i class="fab fa-whatsapp"></i></a></td></tr>`;
+            });
+
+        } else if(currentUser.role === 'courier') {
+            document.getElementById('courier-comm').innerText = (data.commission || 0) + ' ج.م';
+            const list = document.getElementById('courier-list'); list.innerHTML='';
+            data.orders.forEach(o => {
+                let msg = (settings.wa_msg_courier || "").replace('{client}', o.client_name).replace('{code}', o.order_code);
+                let wa = `https://wa.me/2${o.client_phone}?text=${encodeURIComponent(msg)}`;
+                list.innerHTML += `<div class="card p-3 mb-3 border-start border-4 border-primary"><div class="d-flex justify-content-between"><strong>${o.order_code}</strong> <span class="badge bg-dark">${o.amount} ج.م</span></div><p class="text-muted mb-2">${o.client_address}</p><div class="d-flex gap-2"><a href="tel:${o.client_phone}" class="btn btn-light flex-grow-1"><i class="fas fa-phone"></i></a><a href="${wa}" class="btn btn-success flex-grow-1"><i class="fab fa-whatsapp"></i></a><button onclick="setStatus(${o.id}, 'تم التسليم')" class="btn btn-primary flex-grow-1">تسليم</button></div></div>`;
+            });
+        } else {
+            document.getElementById('merch-balance').innerText = data.balance;
+            const tb = document.getElementById('merch-table'); tb.innerHTML='';
+            data.orders.forEach(o => tb.innerHTML += `<tr><td>${o.order_code}</td><td>${o.client_name}</td><td>${o.status}</td><td>${o.amount}</td></tr>`);
+        }
+    }
+
+    async function addOrder() {
+        const fd = new FormData();
+        fd.append('name', document.getElementById('ord-name').value);
+        fd.append('phone', document.getElementById('ord-phone').value);
+        fd.append('address', document.getElementById('ord-addr').value);
+        fd.append('amount', document.getElementById('ord-amt').value);
+        fd.append('courier_id', document.getElementById('ord-courier').value);
+        fd.append('merchant_id', currentUser.id); 
+        await fetch(`${API_URL}?action=add_order`, {method:'POST', body:fd});
+        loadData(); alert('تمت الإضافة');
+    }
+
+    async function setStatus(id, st) {
+        const fd = new FormData(); fd.append('id', id); fd.append('status', st);
+        await fetch(`${API_URL}?action=update_status`, {method:'POST', body:fd});
+        loadData();
+    }
+
+    async function saveSettings() {
+        const fd = new FormData();
+        fd.append('msg_out', document.getElementById('tpl-out').value);
+        fd.append('msg_courier', document.getElementById('tpl-courier').value);
+        await fetch(`${API_URL}?action=save_settings`, {method:'POST', body:fd});
+        alert('تم الحفظ');
+    }
+
+    function switchTab(id) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+    }
+</script>
+</body>
+</html>
